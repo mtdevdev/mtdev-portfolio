@@ -1,5 +1,5 @@
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Github, Cpu, Users, Calendar, Gamepad2, FileCode, ImageIcon } from 'lucide-react';
 import { Project } from '../../types/portfolio';
 import { useLanguage } from '../../context/LanguageContext';
@@ -11,11 +11,57 @@ interface ProjectModalProps {
 
 export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) => {
   const { t } = useLanguage();
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const previouslyActive = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = 'unset'; };
-  }, []);
+
+    // Focus the close button on mount
+    if (closeButtonRef.current) {
+      closeButtonRef.current.focus();
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusableElements = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusableElements.length === 0) return;
+
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+
+        if (e.shiftKey) {
+          if (document.activeElement === firstElement) {
+            lastElement.focus();
+            e.preventDefault();
+          }
+        } else {
+          if (document.activeElement === lastElement) {
+            firstElement.focus();
+            e.preventDefault();
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyActive && typeof previouslyActive.focus === 'function') {
+        previouslyActive.focus();
+      }
+    };
+  }, [onClose]);
 
   // Combina a imagem de capa com a galeria de forma segura
   const allGalleryImages = [
@@ -26,15 +72,28 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-xl transition-opacity duration-300" onClick={onClose} />
-      <div className="relative w-full max-w-6xl max-h-[90vh] bg-[#0f0f11] border border-white/10 rounded-3xl overflow-y-auto flex flex-col animate-[fadeInUp_0.4s_ease-out]">
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        className="relative w-full max-w-6xl max-h-[90vh] bg-[#0f0f11] border border-white/10 rounded-3xl overflow-y-auto flex flex-col animate-[fadeInUp_0.4s_ease-out]"
+      >
         
         {/* Header Fixo */}
         <div className="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-[#0f0f11]/90 backdrop-blur-md border-b border-white/5">
           <div className="flex items-center gap-4">
-            <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">{project.title}</h2>
+            <h2 id="modal-title" className="text-xl md:text-2xl font-bold text-white tracking-tight">{project.title}</h2>
             <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[10px] font-tech uppercase tracking-widest text-accent-400">{project.engine}</span>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-full transition-colors text-neutral-400 hover:text-white"><X className="w-6 h-6" /></button>
+          <button
+            ref={closeButtonRef}
+            onClick={onClose}
+            aria-label="Fechar modal"
+            className="p-2 hover:bg-white/10 rounded-full transition-colors text-neutral-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
+          >
+            <X className="w-6 h-6" />
+          </button>
         </div>
 
         <div className="p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10">

@@ -10,12 +10,36 @@ export const About: React.FC = () => {
   const [imgError, setImgError] = useState(false);
   const [showAllCertificates, setShowAllCertificates] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const certificatesContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setIsVisible(true); }, { threshold: 0.15 });
     if (sectionRef.current) observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (showAllCertificates && certificatesContainerRef.current) {
+      setTimeout(() => {
+        certificatesContainerRef.current?.scrollTo({
+          top: certificatesContainerRef.current.scrollHeight,
+          behavior: 'smooth'
+        });
+      }, 100);
+    } else if (!showAllCertificates && certificatesContainerRef.current) {
+      certificatesContainerRef.current.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    }
+  }, [showAllCertificates]);
+
+  const handleCertificatesKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setShowAllCertificates(!showAllCertificates);
+    }
+  };
 
   // Extrai as iniciais para o fallback
   const getInitials = (name: string) => {
@@ -114,41 +138,52 @@ export const About: React.FC = () => {
                     <Award className="w-4 h-4 text-accent-500" /> {t.aboutCertificates}
                 </h3>
                 <div className="flex flex-col">
-                    {portfolioData.certificates.map((cert, idx) => {
-                        const isHidden = idx >= 3 && !showAllCertificates;
-                        return (
-                            <div 
-                              key={idx}
-                              className="transition-all duration-500 ease-out origin-top"
-                              style={{
-                                maxHeight: isHidden ? '0px' : '150px',
-                                opacity: isHidden ? 0 : 1,
-                                transform: isHidden ? 'scaleY(0.8) translateY(-10px)' : 'scaleY(1) translateY(0)',
-                                marginBottom: isHidden ? '0px' : '12px',
-                                pointerEvents: isHidden ? 'none' : 'auto',
-                                overflow: 'hidden',
-                                transitionDelay: !isHidden && showAllCertificates && idx >= 3 ? `${(idx - 3) * 80}ms` : '0ms'
-                              }}
-                            >
-                                <SpotlightCard 
-                                  className="block p-4 border border-basalt bg-neutral-900/40 hover:border-accent-500/20 hover:bg-accent-950/5 transition-all duration-300 rounded-2xl group cursor-default"
+                    <div
+                      ref={certificatesContainerRef}
+                      className={`custom-scrollbar transition-all duration-500 ease-in-out pr-1 ${
+                        showAllCertificates ? 'max-h-[268px] overflow-y-auto' : 'max-h-[268px] overflow-hidden'
+                      }`}
+                    >
+                        {portfolioData.certificates.map((cert, idx) => {
+                            const isHidden = idx >= 3 && !showAllCertificates;
+                            return (
+                                <div
+                                  key={idx}
+                                  className="transition-all duration-500 ease-out origin-top"
+                                  style={{
+                                    maxHeight: isHidden ? '0px' : '150px',
+                                    opacity: isHidden ? 0 : 1,
+                                    transform: isHidden ? 'scaleY(0.8) translateY(-10px)' : 'scaleY(1) translateY(0)',
+                                    marginBottom: isHidden ? '0px' : '12px',
+                                    pointerEvents: isHidden ? 'none' : 'auto',
+                                    overflow: 'hidden',
+                                    transitionDelay: !isHidden && showAllCertificates && idx >= 3 ? `${(idx - 3) * 80}ms` : '0ms'
+                                  }}
                                 >
-                                    <div className="flex justify-between items-start gap-4 relative z-10">
-                                        <div>
-                                            <h4 className="text-white text-sm font-bold group-hover:text-accent-400 transition-colors">{cert.name}</h4>
-                                            <p className="text-neutral-500 text-xs mt-1">{cert.issuer}</p>
+                                    <SpotlightCard
+                                      className="block p-4 border border-basalt bg-neutral-900/40 hover:border-accent-500/20 hover:bg-accent-950/5 transition-all duration-300 rounded-2xl group cursor-default"
+                                    >
+                                        <div className="flex justify-between items-start gap-4 relative z-10">
+                                            <div>
+                                                <h4 className="text-white text-sm font-bold group-hover:text-accent-400 transition-colors">{cert.name}</h4>
+                                                <p className="text-neutral-500 text-xs mt-1">{cert.issuer}</p>
+                                            </div>
+                                            <span className="text-neutral-600 text-[10px] font-mono whitespace-nowrap bg-black/20 px-2 py-1 rounded">{cert.date}</span>
                                         </div>
-                                        <span className="text-neutral-600 text-[10px] font-mono whitespace-nowrap bg-black/20 px-2 py-1 rounded">{cert.date}</span>
-                                    </div>
-                                </SpotlightCard>
-                            </div>
-                        );
-                    })}
+                                    </SpotlightCard>
+                                </div>
+                            );
+                        })}
+                    </div>
                     
                     {portfolioData.certificates.length > 3 && (
                         <SpotlightCard
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={showAllCertificates}
                           onClick={() => setShowAllCertificates(!showAllCertificates)}
-                          className="p-4 border border-dashed border-white/10 hover:border-accent-500/50 bg-neutral-900/20 hover:bg-accent-950/5 transition-all duration-300 rounded-2xl group flex items-center justify-center gap-2 cursor-pointer relative z-10"
+                          onKeyDown={handleCertificatesKeyDown}
+                          className="p-4 border border-dashed border-white/10 hover:border-accent-500/50 bg-neutral-900/20 hover:bg-accent-950/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 transition-all duration-300 rounded-2xl group flex items-center justify-center gap-2 cursor-pointer relative z-10"
                         >
                             <div className="flex items-center gap-2 relative z-10 text-neutral-400 group-hover:text-white transition-colors">
                                 <Plus className={`w-4 h-4 text-accent-400 group-hover:scale-110 transition-all duration-500 ${showAllCertificates ? 'rotate-45 text-neutral-500' : ''}`} />
